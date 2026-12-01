@@ -1,0 +1,159 @@
+---
+title: "COVID-19 Vaccine and Mortality Rate Analysis"
+author:
+  - "Xiang Lin"
+date: today
+date-format: "2026-11-20"
+format:
+  typst:
+    toc: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## Introduction
+
+In this report, we look at whether the COVID-19 vaccine helps reduce death rates after infection. We compare vaccinated and unvaccinated people. We also look at age groups to see how age affects the results.
+
+## Data Analysis
+
+```{r}
+#| label: load-data
+
+# Load packages and data
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(kableExtra)
+library(knitr)
+
+data <- read.csv("./covid_dataset.csv")
+```
+The dataset contains `r nrow(data)` observations.
+```{r}
+#| label: data-overview
+#| echo: true
+
+# Look at the data
+head(data)
+summary(data)
+```
+
+The dataset includes age group, vaccine status, and outcome. We use these variables to compare death rates.
+
+```{r}
+#| label: vaccine-mortality
+
+# Compare mortality rates by vaccine status
+table(data$vaccine_status, data$outcome)
+
+mortality_rates_vaccine <- data %>%
+  group_by(vaccine_status) %>%
+  summarize(
+    Total = n(),
+    Deaths = sum(outcome == "death"),
+    `Mortality Rate` = Deaths / Total
+  ) %>%
+  kable(
+    col.names = c("Vaccine Status", "Sample Size", "Deaths", "Mortality Rate")
+  ) %>%
+  kable_classic()
+
+mortality_rates_vaccine
+```
+
+The overall death rate is about 0.41% for vaccinated people and 0.17% for unvaccinated people. At first, this looks like vaccinated people have a higher death rate. However, age may affect this result.
+
+```{r}
+#| label: age-mortality
+
+# Compare mortality rates by age group
+mortality_rate_age <- data %>%
+  select(age_group, outcome) %>%
+  group_by(age_group) %>%
+  summarize(
+    Total = n(),
+    Deaths = sum(outcome == "death"),
+    mortality_Rate = Deaths / Total
+  ) %>%
+  kable(
+    col.names = c("Age Group", "Sample Size", "Deaths", "Mortality Rate")
+  ) %>%
+  kable_classic()
+
+mortality_rate_age
+```
+
+People aged 50 and older have a higher death rate than people under 50. This shows that age is important when comparing the two vaccine groups.
+
+## Results
+
+```{r}
+#| label: fig-population
+#| fig-cap: "Study Population by Age and Vaccine Status"
+#| fig-alt: "Bar chart showing the number of vaccinated and unvaccinated people in each age group."
+#| fig-width: 7
+#| fig-height: 4
+
+
+# Count people by age and vaccine status
+applications_vaccine_status_age <- data %>%
+  select(age_group, vaccine_status) %>%
+  group_by(age_group, vaccine_status) %>%
+  summarize(
+    Total = n()
+  )
+
+# Create a bar chart
+ggplot(applications_vaccine_status_age, aes(x = age_group, y = Total, fill = vaccine_status)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Study Population by Age and Vaccine Status",
+       x = "Age Group",
+       y = "Frequency",
+       fill = "Vaccine Status") +
+  theme_minimal()
+```
+
+The chart shows differences in the number of vaccinated and unvaccinated individuals across different age groups. The vaccinated group has a higher proportion of elderly individuals.
+### Mortality Rate Comparison
+
+```{r}
+#| label: fig-mortality
+#| fig-cap: "Mortality Rates by Age and Vaccine Status"
+#| fig-alt: "Bar chart comparing COVID-19 mortality rates by age group and vaccination status."
+#| fig-width: 7
+#| fig-height: 4
+
+
+# Calculate mortality rates by age and vaccine status
+mortality_rates_vaccine_status_age <- data %>%
+  group_by(age_group, vaccine_status) %>%
+  summarize(
+    Total = n(),
+    Deaths = sum(outcome == "death"),
+    mortality_Rate = Deaths / Total
+  )
+
+head(mortality_rates_vaccine_status_age)
+
+# Create a mortality rate chart
+ggplot(mortality_rates_vaccine_status_age, aes(x = age_group, y = mortality_Rate, fill = vaccine_status)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Mortality Rates by Age and Vaccine Status",
+       x = "Age Group",
+       y = "Mortality Rate",
+       fill = "Vaccine Status") +
+  theme_minimal()
+```
+
+When comparing populations within the same age group, the mortality rate was lower among vaccinated individuals. For those aged 50 and older, the mortality rate among vaccinated individuals was approximately 1.68%, compared to approximately 5.96% among unvaccinated individuals. A similar trend was observed among those under 50 years of age, but the mortality rate was significantly lower.
+
+## Conclusion
+**Vaccination is associated with lower mortality rates within each age group.**
+
+For more information, visit the [CDC website](https://www.cdc.gov/).
+
+According to this dataset, within the same age group, vaccinated individuals had lower mortality rates. Overall results varied because the number of people in each age group differed. Age had a significant impact on mortality. The results indicate that COVID-19 vaccination is associated with lower mortality rates.
+
